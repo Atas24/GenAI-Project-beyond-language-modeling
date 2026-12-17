@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond Language Modeling: an interactive walkthrough</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f5f1; --surface:#ffffff; --ink:#191919; --ink2:#5d5d5d; --line:#dedcd5;
+  --text-c:#257de0; --vis-c:#f47230; --multi-c:#8a8a8a; --third:#00b894; --soft:#efede6;
+  --ok:#008a17;
+}
+@media (prefers-color-scheme: dark){
+  :root{ color-scheme: dark;
+    --bg:#121212; --surface:#191919; --ink:#efefef; --ink2:#a3a3a3; --line:#333;
+    --text-c:#338ced; --vis-c:#e76624; --multi-c:#8a8a8a; --third:#00a888; --soft:#222; --ok:#0aac23; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,"Times New Roman",serif}
+h1,h2,h3,nav,button,label,.ui,table,.kicker,figcaption,.pill{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+nav{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);
+  display:flex;gap:4px;overflow-x:auto;padding:8px 16px;font-size:14px}
+nav a{color:var(--ink2);text-decoration:none;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav a:hover{background:var(--soft);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:0 20px 80px}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:10px 0 14px;text-wrap:balance}
+h2{font-size:28px;margin:64px 0 6px;padding-top:12px}
+h2 small{display:block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+h3{font-size:19px;margin:30px 0 8px}
+p{margin:10px 0;max-width:72ch}
+.lede{font-size:20px;color:var(--ink2);max-width:60ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:0;font-size:15.5px;color:var(--ink2)}
+.big{font-family:system-ui,sans-serif;font-size:34px;font-weight:700;line-height:1.1}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0}
+.panel>h3:first-child{margin-top:0}
+.tag{display:inline-block;font:600 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--ink);color:var(--surface);padding:3px 8px;border-radius:4px;margin-bottom:8px}
+button{font-size:14px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink2)}
+button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.ui{font-size:14px;color:var(--ink2)}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;
+  font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font:0.9em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0}
+.eq{font-family:Georgia,serif;font-style:italic;font-size:19px;background:var(--soft);border-radius:8px;padding:12px 16px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+.eq b{font-style:normal}
+table{border-collapse:collapse;font-size:14.5px;width:100%;margin:10px 0}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font:13.5px system-ui,sans-serif;color:var(--ink2);margin:8px 0}
+/* bar charts */
+.bars{display:grid;grid-template-columns:max-content 1fr;gap:7px 12px;align-items:center;font:14px system-ui,sans-serif;margin:12px 0}
+.bars .lab{color:var(--ink2);text-align:right}
+.bars .track{position:relative;height:22px}
+.bars .bar{height:100%;border-radius:0 4px 4px 0;background:var(--text-c);min-width:2px}
+.bars .bar.hl{background:var(--vis-c)} .bars .bar.mut{background:var(--multi-c)}
+.bars .val{position:absolute;top:1px;font-variant-numeric:tabular-nums;padding-left:8px;color:var(--ink)}
+figcaption,.note{font:13.5px/1.45 system-ui,sans-serif;color:var(--ink2);max-width:80ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+/* mask grid */
+#maskwrap{overflow-x:auto}
+#masktbl{border-collapse:separate;border-spacing:2px;width:auto;margin:6px 0}
+#masktbl td,#masktbl th{padding:0;border:0;width:30px;height:30px;text-align:center;font:600 11px system-ui,sans-serif}
+#masktbl th{color:var(--ink2);text-transform:none;letter-spacing:0}
+#masktbl td{border-radius:4px;background:var(--soft)}
+#masktbl td.a{background:var(--text-c)} #masktbl td.bi{background:var(--vis-c)}
+#masktbl tr.dim td.a,#masktbl tr.dim td.bi{opacity:.28}
+.chip{display:inline-block;padding:2px 7px;border-radius:5px;font:600 12px system-ui,sans-serif;color:#fff}
+.chip.t{background:var(--text-c)} .chip.v{background:var(--vis-c)} .chip.m{background:var(--multi-c)}
+/* experts */
+#experts{display:grid;grid-template-columns:repeat(auto-fill,minmax(18px,1fr));gap:3px;margin:12px 0}
+#experts i{display:block;aspect-ratio:1;border-radius:3px;background:var(--soft);border:1px solid var(--line)}
+#experts i.t{background:var(--text-c);border-color:transparent}
+#experts i.v{background:var(--vis-c);border-color:transparent}
+#experts i.m{background:var(--multi-c);border-color:transparent}
+input[type=range]{width:220px;accent-color:var(--ink)}
+.stat{display:flex;flex-wrap:wrap;gap:22px;margin:12px 0}
+.stat div{font:13px system-ui,sans-serif;color:var(--ink2)}
+.stat b{display:block;font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
+svg text{font-family:system-ui,sans-serif;fill:var(--ink2);font-size:12px}
+#answer{display:none;border-left:4px solid var(--ok);padding-left:16px;margin-top:14px}
+#timer{font:700 44px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.q{font-size:22px;line-height:1.4;max-width:60ch}
+ul{max-width:72ch;padding-left:22px} li{margin:6px 0}
+a{color:var(--text-c)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font:13px system-ui,sans-serif;padding:6px 9px;border-radius:6px;display:none;z-index:9;max-width:260px}
+@media(max-width:600px){.bars{grid-template-columns:1fr;gap:2px}.bars .lab{text-align:left;margin-top:6px}table{font-size:13px}th,td{padding:6px 5px}}
+</style>
+</head>
+<body>
+<nav class="ui">
+  <a href="#problem">1 Problem</a><a href="#method">2 How it works</a><a href="#mask">Mask explorer</a>
+  <a href="#moe">MoE explorer</a><a href="#results">3 Results</a><a href="#scaling">Scaling explorer</a>
+  <a href="#critique">Critique</a><a href="#question">4 Question</a><a href="#refs">References</a>
+</nav>
+<main>
+<header class="hero">
+  <div class="kicker">DS 6340 Gen AI Models in Theory &amp; Practice &middot; Final project &middot; Fall 2026</div>
+  <h1>Beyond Language Modeling: what happens when one transformer learns text and vision from scratch</h1>
+  <p class="lede">A walkthrough of Tong, Fan, Nguyen et al. (ICML 2026). Read it top to bottom, or jump to the three things you can play with: the attention mask, the expert router, and the scaling laws.</p>
+</header>
+
+<!-- ============================ 1. PROBLEM ============================ -->
+<h2 id="problem"><small>Part 1</small>The problem and the contribution</h2>
+<p>Large language models are trained on text, and text is a compressed, human-written description of the world. The authors make two arguments for going further: good text is a finite resource, and video and images contain information about how the world looks and moves that text leaves out.</p>
+<p>The obvious fix is one model trained on everything. Three things made that hard to study before this paper.</p>
+<div class="cards">
+  <div class="card"><h3>Confounded starting points</h3><p>Most "unified" models start from a pretrained LLM. You cannot tell what joint training taught the model and what it inherited.</p></div>
+  <div class="card"><h3>Two visual representations</h3><p>Systems such as Janus and BAGEL use a semantic encoder to understand images and a separate VAE to generate them. That doubles the machinery.</p></div>
+  <div class="card"><h3>Modality competition</h3><p>The common belief was that adding vision makes the language side worse: a "modality tax" paid for sharing one set of weights.</p></div>
+</div>
+<p><b>What the paper adds.</b> It trains one decoder-only transformer from scratch, changes one factor at a time, and reports what each factor does. Five factors are studied:</p>
+<table>
+  <tr><th>Axis</th><th>Question</th><th>Finding</th></tr>
+  <tr><td>Visual representation</td><td>Do we need a VAE to generate?</td><td>No. One semantic encoder (SigLIP 2, used as a Representation Autoencoder) is best at both understanding and generation.</td></tr>
+  <tr><td>Data</td><td>Does vision hurt language?</td><td>Raw video does not. The small text penalty comes from image captions being a different kind of text.</td></tr>
+  <tr><td>World modeling</td><td>Does it need special data?</td><td>Mostly not. Navigation planning saturates with 1% in-domain data.</td></tr>
+  <tr><td>Architecture</td><td>How should capacity be split?</td><td>Let a Mixture-of-Experts router learn the split.</td></tr>
+  <tr><td>Scaling</td><td>Do both modalities scale alike?</td><td>No. Vision wants more data per parameter than language. MoE narrows the gap.</td></tr>
+</table>
+
+<!-- ============================ 2. METHOD ============================ -->
+<h2 id="method"><small>Part 2</small>How it works</h2>
+<p>Start from the decoder-only transformer we studied in class: token embeddings, causal self-attention, a feed-forward network (FFN) in every block, and a vocabulary head trained with next-token cross-entropy. The paper changes four things.</p>
+
+<div class="panel">
+<div style="overflow-x:auto"><svg viewBox="0 0 940 330" role="img" aria-label="Architecture diagram" style="width:100%;min-width:760px;height:auto">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+  <g font-size="13">
+  <!-- inputs -->
+  <rect x="20" y="262" width="150" height="46" rx="8" fill="none" stroke="var(--text-c)" stroke-width="2"/>
+  <text x="95" y="282" text-anchor="middle" style="fill:var(--ink)">Text</text><text x="95" y="298" text-anchor="middle">BPE &rarr; embedding</text>
+  <rect x="200" y="262" width="220" height="46" rx="8" fill="none" stroke="var(--vis-c)" stroke-width="2"/>
+  <text x="310" y="282" text-anchor="middle" style="fill:var(--ink)">Image / video frame</text><text x="310" y="298" text-anchor="middle">frozen SigLIP 2 &rarr; latents + noise</text>
+  <rect x="450" y="262" width="110" height="46" rx="8" fill="none" stroke="var(--line)" stroke-width="2"/>
+  <text x="505" y="282" text-anchor="middle" style="fill:var(--ink)">(1) linear</text><text x="505" y="298" text-anchor="middle">projection in</text>
+  <line x1="420" y1="285" x2="448" y2="285" stroke="var(--ink2)" marker-end="url(#ar)"/>
+  <!-- trunk -->
+  <rect x="20" y="96" width="540" height="140" rx="10" fill="var(--soft)" stroke="var(--line)"/>
+  <text x="34" y="116" style="fill:var(--ink);font-weight:600">Decoder block &times; L</text>
+  <rect x="40" y="128" width="500" height="40" rx="7" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="290" y="153" text-anchor="middle" style="fill:var(--ink)">(2) Shared self-attention with a hybrid mask</text>
+  <rect x="40" y="180" width="500" height="42" rx="7" fill="var(--surface)" stroke="var(--line)"/>
+  <text x="290" y="198" text-anchor="middle" style="fill:var(--ink)">(3) Feed-forward: router picks top-k experts per token (MoE)</text>
+  <g><rect x="60" y="205" width="14" height="12" rx="2" fill="var(--text-c)"/><rect x="78" y="205" width="14" height="12" rx="2" fill="var(--text-c)"/><rect x="96" y="205" width="14" height="12" rx="2" fill="var(--multi-c)"/><rect x="114" y="205" width="14" height="12" rx="2" fill="var(--vis-c)"/><rect x="132" y="205" width="14" height="12" rx="2" fill="var(--text-c)"/><rect x="150" y="205" width="14" height="12" rx="2" fill="var(--vis-c)"/></g>
+  <line x1="95" y1="262" x2="95" y2="238" stroke="var(--ink2)" marker-end="url(#ar)"/>
+  <line x1="505" y1="262" x2="505" y2="238" stroke="var(--ink2)" marker-end="url(#ar)"/>
+  <!-- heads -->
+  <rect x="20" y="22" width="250" height="50" rx="8" fill="none" stroke="var(--text-c)" stroke-width="2"/>
+  <text x="145" y="43" text-anchor="middle" style="fill:var(--ink)">Vocabulary head</text><text x="145" y="60" text-anchor="middle">next-token cross-entropy</text>
+  <rect x="310" y="22" width="250" height="50" rx="8" fill="none" stroke="var(--vis-c)" stroke-width="2"/>
+  <text x="435" y="43" text-anchor="middle" style="fill:var(--ink)">(4) Linear flow head</text><text x="435" y="60" text-anchor="middle">flow matching: predict velocity</text>
+  <line x1="145" y1="96" x2="145" y2="74" stroke="var(--ink2)" marker-end="url(#ar)"/>
+  <line x1="435" y1="96" x2="435" y2="74" stroke="var(--ink2)" marker-end="url(#ar)"/>
+  <!-- side notes -->
+  <text x="590" y="40" style="fill:var(--ink);font-weight:600">What changed vs. the class transformer</text>
+  <text x="590" y="66">(1) Images enter as continuous vectors, not</text><text x="606" y="82">discrete tokens. No U-Net, just a linear layer.</text>
+  <text x="590" y="110">(2) Attention is causal for text, but patches</text><text x="606" y="126">of one image can all see each other.</text>
+  <text x="590" y="154">(3) The single FFN becomes many small</text><text x="606" y="170">experts. A router sends each token to a few.</text>
+  <text x="590" y="198">(4) A second output head and a second loss,</text><text x="606" y="214">computed in the same forward pass.</text>
+  <text x="590" y="250" style="fill:var(--ink);font-weight:600">Default size</text>
+  <text x="590" y="270">2.3B parameters, 1.5B active per token.</text>
+  <text x="590" y="288">MoE studies: 13.5B total, 1.5B active.</text>
+  </g>
+</svg></div>
+</div>
+
+<h3>The two losses</h3>
+<p>Text uses the usual cross-entropy. For an image with clean latents <i>z</i><sub>0</sub>, draw noise &epsilon; and a time <i>t</i> between 0 and 1, blend them, and ask the model for the direction from noise to data:</p>
+<div class="eq">z<sub>t</sub> = (1 &minus; t)&thinsp;&epsilon; + t&thinsp;z<sub>0</sub> &emsp;&emsp; <b>L</b><sub>flow</sub> = <b>E</b> &Vert; v<sub>&theta;</sub>(z<sub>t</sub>, t) &minus; (z<sub>0</sub> &minus; &epsilon;) &Vert;<sup>2</sup> &emsp;&emsp; <b>L</b> = 1.0&middot;<b>L</b><sub>LM</sub> + 3.0&middot;<b>L</b><sub>flow</sub></div>
+<p>At <i>t</i> = 0 the input is pure noise and at <i>t</i> = 1 it is the clean image. To generate, start from noise and take 25 Euler steps along the predicted velocity.</p>
+
+<h3>Pseudocode for one training step</h3>
+<pre><code>Algorithm 1  Unified training step
+Input : sequence s of text tokens and image latents z0, with &lt;BOI&gt; ... &lt;EOI&gt; around each image
+        is_img[i] = True where position i is an image patch
+
+ 1  for each image frame f in s:                      # corrupt images, leave text alone
+ 2      t_f  ~ Uniform(0, 1);   eps ~ Normal(0, I)
+ 3      z_t[f]  = (1 - t_f) * eps + t_f * z0[f]
+ 4      target[f] = z0[f] - eps                       # velocity
+ 5  x[i] = Embed(s[i])                 if not is_img[i]
+ 6  x[i] = Linear_in(z_t[i]) + TimeEmb(t)   if is_img[i]
+ 7  block[i] = index of the text token or image that position i belongs to
+ 8  mask[i][j] = (block[j] &lt;= block[i])               # hybrid mask
+ 9  for each layer:
+10      x = x + SelfAttention(x, mask)                 # shared by both modalities
+11      for each position i:                           # MoE feed-forward
+12          p = softmax(Router(x[i]));  K = top-k experts by p
+13          x[i] = x[i] + sum over e in K of  p[e] / sum(p[K]) * Expert_e(x[i])
+14  L_LM   = cross_entropy(VocabHead(x[i]), s[i+1])    over text positions
+15  L_flow = mean || Linear_out(x[i]) - target[i] ||^2 over image positions
+16  return 1.0 * L_LM + 3.0 * L_flow</code></pre>
+<p class="note">A runnable version of exactly these lines is in <code>src/unified_model.py</code> in the repository (functions <code>hybrid_attention_mask</code>, <code>MoEFFN</code>, <code>training_losses</code>, <code>generate</code>).</p>
+
+<!-- ---------- Mask explorer ---------- -->
+<div class="panel" id="mask">
+  <span class="tag">Try it 1</span>
+  <h3>The hybrid attention mask</h3>
+  <p>Build a sequence, then hover a row to see what that position can attend to. Blue cells are ordinary causal attention. Orange cells are the extra, look-ahead attention inside an image that a plain causal mask would forbid.</p>
+  <div class="row">
+    <button data-add="t">+ text token</button><button data-add="i">+ image (4 patches)</button><button id="mreset">Clear</button>
+    <span class="ui">Presets:</span>
+    <button data-pre="t2i">caption &rarr; image</button><button data-pre="i2t">image &rarr; caption</button><button data-pre="nav">2 frames + action &rarr; frame</button>
+  </div>
+  <div class="row"><button id="mmode" class="on">Hybrid mask</button><button id="mmode2">Plain causal mask</button></div>
+  <div id="maskwrap"><table id="masktbl"></table></div>
+  <div class="stat"><div><b id="mAllowed">0</b>allowed pairs</div><div><b id="mExtra">0</b>pairs only the hybrid mask allows</div></div>
+  <p class="note" id="mhint">Rows are the position doing the looking; columns are what it looks at.</p>
+  <p class="note"><b>Why it matters.</b> A diffusion model denoises all patches of an image together, so each patch needs to see the others. Text must stay causal or next-token prediction would be cheating. One rule gives both: give every text token its own block and every image one shared block, then allow attention to any block that is not later than your own.</p>
+</div>
+
+<!-- ---------- MoE explorer ---------- -->
+<div class="panel" id="moe">
+  <span class="tag">Try it 2</span>
+  <h3>Granularity, sparsity, and what "specialization" means</h3>
+  <p>The paper's granularity is <i>G</i> = 4&middot;<i>d</i><sub>model</sub> / <i>d</i><sub>expert</sub>. At a fixed compute budget per token, raising <i>G</i> means more experts are active but each one is smaller. Move the slider through the values the paper tested (<i>d</i><sub>model</sub> = 2048).</p>
+  <div class="row"><label class="ui">Granularity G <input type="range" id="g" min="0" max="4" step="1" value="2"></label><b class="ui" id="gval"></b></div>
+  <div class="stat">
+    <div><b id="gexp"></b>expert hidden size</div><div><b id="gact"></b>experts active per token</div>
+    <div><b id="gtot"></b>experts per layer</div><div><b id="gwidth">8192</b>active hidden units (constant)</div>
+  </div>
+  <p class="note" id="gnote"></p>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <p><b>A simulated router.</b> Each square is an expert. Press the button to route 400 text tokens and 400 vision tokens, then each expert is coloured by the paper's specialization score <span style="white-space:nowrap"><i>S</i> = (<i>R</i><sub>text</sub> &minus; <i>R</i><sub>image</sub>) / (<i>R</i><sub>text</sub> + <i>R</i><sub>image</sub>)</span>: text expert if <i>S</i> &gt; 0.5, vision expert if <i>S</i> &lt; &minus;0.5, multimodal otherwise.</p>
+  <div class="row">
+    <label class="ui">How different text and vision tokens look to the router <input type="range" id="sep" min="0" max="3" step="0.1" value="1.5"></label><b class="ui" id="sepval"></b>
+  </div>
+  <div class="row">
+    <label class="ui">Share of capacity text asks for <input type="range" id="bias" min="0.2" max="0.8" step="0.05" value="0.6"></label><b class="ui" id="biasval"></b>
+    <button id="route">Route 800 tokens</button>
+  </div>
+  <div id="experts"></div>
+  <div class="legend"><span><i class="swatch" style="background:var(--text-c)"></i>Text expert <b id="nT">0</b></span><span><i class="swatch" style="background:var(--multi-c)"></i>Multimodal <b id="nM">0</b></span><span><i class="swatch" style="background:var(--vis-c)"></i>Vision expert <b id="nV">0</b></span></div>
+  <p class="note"><b>This router is a simulation, not the trained model.</b> Each expert gets a random preference for each modality, and a token picks the top-k experts by preference plus noise. It is here to show how the score behaves: with the first slider at 0 the router cannot tell modalities apart and almost every expert is "multimodal"; as the modalities separate, specialists appear without anyone assigning them. In the real 13.5B model the paper finds more text experts than vision experts, text-heavy early layers, and more vision and multimodal experts in later layers.</p>
+</div>
+
+<!-- ============================ 3. RESULTS ============================ -->
+<h2 id="results"><small>Part 3</small>Results</h2>
+<p>How the claims are tested: every comparison holds compute and hyperparameters fixed and changes one thing. Language is scored by perplexity on held-out web text (DCLM; lower is better). Image generation is scored by DPG-Bench and GenEval (higher is better) and COCO FID (lower is better). Understanding is the average accuracy over 16 visual question answering benchmarks after one epoch of finetuning.</p>
+
+<div class="panel">
+  <h3>Result 1: stacking the design choices</h3>
+  <p class="note">Each row adds one change to the row above. Same data, hyperparameters and FLOPs (Section 6.3).</p>
+  <div class="two">
+    <div><div class="ui"><b>Text perplexity on DCLM</b> (lower is better)</div><div class="bars" id="c_ppl"></div></div>
+    <div><div class="ui"><b>DPG-Bench score</b> (higher is better)</div><div class="bars" id="c_dpg"></div></div>
+  </div>
+  <p class="note">Switching the VAE for SigLIP 2 gives the biggest jump in image quality (0.47 to 0.57). Switching the dense FFN for MoE gives the biggest jump in language (15.06 to 12.49) and helps images too. Perplexity for the last row is not stated in the paper text.</p>
+</div>
+
+<div class="two">
+<div class="panel">
+  <h3>Result 2: general data beats more task data</h3>
+  <p class="note">Average VQA accuracy (%). Baseline: 20B VQA tokens. Then add 80B tokens of something else, or go to 100B of VQA only (Figure 7).</p>
+  <div class="bars" id="c_vqa"></div>
+  <p class="note">Every mix beats 100B of pure VQA data while using one fifth of the in-domain data. Plain text helps most.</p>
+</div>
+<div class="panel">
+  <h3>Result 3: world modeling from general video</h3>
+  <p class="note">Navigation planning error (absolute trajectory error, lower is better). Baseline: 50B navigation tokens. Then add 50B of something else (Figure 8).</p>
+  <div class="bars" id="c_ate"></div>
+  <p class="note">Adding unlabeled video beats doubling the navigation data. Actions are just written as text, for example <code>dx=+1.338, dy=-0.659</code>.</p>
+</div>
+</div>
+
+<div class="panel">
+  <h3>Result 4: is there a modality tax at equal compute?</h3>
+  <table>
+    <tr><th>At 10<sup>21</sup> FLOPs</th><th class="n">Unified</th><th class="n">Single-modality baseline</th><th>Verdict</th></tr>
+    <tr><td>Dense, DCLM perplexity &darr;</td><td class="n">13.3</td><td class="n">13.6</td><td>Unified is better</td></tr>
+    <tr><td>Dense, DPG score &uarr;</td><td class="n">0.622</td><td class="n">0.598</td><td>Unified is better</td></tr>
+    <tr><td>Dense, COCO FID &darr;</td><td class="n">39.3</td><td class="n">41.5</td><td>Unified is better</td></tr>
+    <tr><td>MoE, DCLM perplexity &darr;</td><td class="n">12.3</td><td class="n">12.0</td><td>Unified is slightly worse</td></tr>
+    <tr><td>MoE, COCO FID &darr;</td><td class="n">39.2</td><td class="n">39.8</td><td>Unified is better</td></tr>
+  </table>
+  <p class="note">Sections 7 (Figures 11 and 13). The dense unified model beats both specialists. With MoE the unified model still beats the image-only model on FID but gives up 0.3 perplexity to the text-only MoE, so the tax is small, not zero.</p>
+</div>
+
+<!-- ---------- Scaling explorer ---------- -->
+<div class="panel" id="scaling">
+  <span class="tag">Try it 3</span>
+  <h3>The scaling asymmetry</h3>
+  <p>For a compute budget <i>C</i>, the best model size and token count follow <i>N</i><sub>opt</sub> &prop; <i>C</i><sup>a</sup> and <i>D</i><sub>opt</sub> &prop; <i>C</i><sup>b</sup> with <i>a</i> + <i>b</i> = 1. Eliminate <i>C</i> and you get how much data a model of size <i>N</i> wants: <i>D</i><sub>opt</sub> &prop; <i>N</i><sup>b/a</sup>. The paper fits a different <i>b</i> for each modality.</p>
+  <div class="row"><button id="pDense" class="on">Dense (paper)</button><button id="pMoe">MoE (paper)</button><span class="ui">or set your own:</span></div>
+  <div class="row">
+    <label class="ui"><span class="chip t">language</span> data exponent b <input type="range" id="bl" min="0.40" max="0.75" step="0.01"></label><b class="ui" id="blv"></b>
+    <label class="ui"><span class="chip v">vision</span> data exponent b <input type="range" id="bv" min="0.40" max="0.75" step="0.01"></label><b class="ui" id="bvv"></b>
+  </div>
+  <div class="row"><label class="ui">Grow the model from 1B parameters to <input type="range" id="nsz" min="0" max="3" step="0.05" value="2"></label><b class="ui" id="nszv"></b></div>
+  <div class="stat">
+    <div><b id="sL"></b>&times; more language tokens wanted</div>
+    <div><b id="sV"></b>&times; more vision tokens wanted</div>
+    <div><b id="sR"></b>&times; growth in the vision : language ratio</div>
+  </div>
+  <svg id="schart" viewBox="0 0 900 300" style="width:100%;height:auto" role="img" aria-label="Growth of the vision to language data ratio with model size"></svg>
+  <div class="legend"><span><i class="swatch" style="background:var(--vis-c)"></i>Dense (paper exponents)</span><span><i class="swatch" style="background:var(--text-c)"></i>MoE (paper exponents)</span><span><i class="swatch" style="background:var(--ink)"></i>Your setting</span></div>
+  <p class="note">Dense: the paper states this ratio grows as O(N<sup>0.57</sup>), about 14&times; at 100B and 51&times; at 1T. The MoE curve applies the same arithmetic to the paper's MoE exponents (0.59 and 0.64); the paper reports those exponents but not this curve, so treat it as our extension. For MoE, N means active parameters. Both curves extrapolate fits made on models up to roughly 10B parameters.</p>
+</div>
+
+<!-- ============================ CRITIQUE ============================ -->
+<h2 id="critique"><small>Part 3, continued</small>Critique, limits, and what comes next</h2>
+<div class="cards">
+  <div class="card"><h3>"From scratch" has an asterisk</h3><p>The transformer is trained from scratch, but the visual encoder is a frozen SigLIP 2, which was itself trained on image-text pairs. Language-free encoders (DINOv2, WebSSL) and raw pixels were tested too, and SigLIP 2 still did best.</p></div>
+  <div class="card"><h3>The scaling laws are extrapolated</h3><p>Fits use budgets up to about 10<sup>21</sup> FLOPs and models up to about 10B parameters. The 14&times; and 51&times; figures are projections one to two orders of magnitude beyond that, and no error bars are given for the exponents.</p></div>
+  <div class="card"><h3>MoE narrows the gap from one side</h3><p>Vision's data exponent barely moves (0.63 to 0.64). Language's moves up (0.53 to 0.59). The modalities agree more because language becomes more data-hungry.</p></div>
+  <div class="card"><h3>Equal FLOPs is not equal memory</h3><p>The MoE models run 1.5B parameters per token but store 13.5B. The comparison with dense models is fair on compute and not on parameter count.</p></div>
+  <div class="card"><h3>World modeling means navigation here</h3><p>The evidence is one task family (robot navigation with CEM planning). "Emerges from general pretraining" is shown for that setting only.</p></div>
+  <div class="card"><h3>Not fully reproducible</h3><p>Shutterstock image-text pairs, the "Notes" text corpus and the annotated video set are in-house. Images are 224&times;224 and video is sampled at 1 frame per second.</p></div>
+</div>
+<p><b>What the authors list as future work:</b> post-training and reinforcement learning on top of the pretrained model, interleaved image-text documents (excluded here), and fixing the uneven token load across experts, which wastes hardware. <b>What we would add:</b> uncertainty estimates on the scaling exponents, a second world-modeling domain such as manipulation, and a test at higher resolution, where the token count per image and therefore the vision data appetite would change.</p>
+
+<!-- ============================ 4. QUESTION ============================ -->
+<h2 id="question"><small>Part 4</small>A question for you</h2>
+<div class="panel">
+  <p class="q">MoE cuts the gap between the vision and language data exponents in half, from 0.10 to 0.05. Suppose you are scaling a unified MoE model from 1B to 100B active parameters. <b>Compared with a dense model, do you now need to collect less vision data, or more language data?</b> And what does that tell you about where the "harmony" comes from?</p>
+  <p class="note">Hint: open the scaling explorer above and switch between Dense and MoE while watching the two separate multipliers, not just the ratio.</p>
+  <div class="row"><button id="startT">Start 30-second thinking timer</button><span id="timer">0:30</span><button id="reveal">Reveal answer</button></div>
+  <div id="answer">
+    <p><b>More language data. Vision is not cheaper.</b> Going from 1B to 100B, a dense model wants about 180&times; more language tokens and about 2,500&times; more vision tokens. An MoE model wants about 750&times; more language tokens and about 3,600&times; more vision tokens. The ratio between them fell from about 14&times; to about 5&times;, but both absolute numbers went up.</p>
+    <p>So the harmony comes from sparsity changing how <i>language</i> scales. Language moves toward the regime vision was already in. One plausible reason (our reading; the paper does not test it): with many experts, each token only updates a few of them, so each expert sees fewer examples and the model needs more text to fill its capacity. That is good news for building one model with one data-to-parameter recipe, and it is a warning that "MoE fixes the asymmetry" does not mean "MoE reduces the vision data bill."</p>
+    <p class="note">Multipliers are 100<sup>b/a</sup> using the paper's exponents. They are extrapolations; see the critique above.</p>
+  </div>
+</div>
+
+<!-- ============================ REFERENCES ============================ -->
+<h2 id="refs">References</h2>
+<ul>
+  <li>Tong, S., Fan, D., Nguyen, J., Brown, E., Zhou, G., Qian, S., Zheng, B., Vallaeys, T., Fergus, R., Murray, N., Ghazvininejad, M., Lewis, M., Ballas, N., Bar, A., Rabbat, M., Verbeek, J., Zettlemoyer, L., Sinha, K., LeCun, Y., Xie, S. (2026). <i>Beyond Language Modeling: An Exploration of Multimodal Pretraining.</i> Proceedings of the 43rd International Conference on Machine Learning, PMLR 306. <a href="https://arxiv.org/abs/2603.03276">arXiv:2603.03276</a>.</li>
+  <li>Zhou, C. et al. (2025). <i>Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model.</i> ICLR. The framework this paper builds on.</li>
+  <li>Hoffmann, J. et al. (2022). <i>Training Compute-Optimal Large Language Models.</i> NeurIPS. The IsoFLOP method behind the scaling laws.</li>
+  <li>Lipman, Y. et al. (2023). <i>Flow Matching for Generative Modeling.</i> ICLR. The image objective.</li>
+</ul>
+<p class="note">All numbers on this page are taken from the paper's text, tables and figure labels unless marked as our own calculation. Charts are redrawn from those numbers; no figures from the paper are reproduced.</p>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const tip = $('#tip');
+function showTip(e, html){ tip.innerHTML = html; tip.style.display='block';
+  tip.style.left = Math.min(e.clientX+14, innerWidth-270)+'px'; tip.style.top = (e.clientY+14)+'px'; }
+function hideTip(){ tip.style.display='none'; }
+
+/* ---------------- bar charts (numbers from the paper) ---------------- */
+function bars(id, rows, {max, min=0, digits=2, hl=[]}={}){
+  const el = $(id); el.innerHTML='';
+  rows.forEach(([lab,val,note],i)=>{
+    const l=document.createElement('div'); l.className='lab'; l.textContent=lab;
+    const t=document.createElement('div'); t.className='track';
+    if(val==null){ t.innerHTML='<span class="val" style="left:0;color:var(--ink2)">not reported</span>'; }
+    else{ const w=(val-min)/(max-min)*74;
+      t.innerHTML=`<div class="bar ${hl.includes(i)?'hl':''}" style="width:${w}%"></div><span class="val" style="left:${w}%">${val.toFixed(digits)}</span>`;
+      t.onmousemove=e=>showTip(e,`<b>${lab}</b><br>${val.toFixed(digits)}${note?'<br>'+note:''}`); t.onmouseleave=hideTip; }
+    el.append(l,t);
+  });
+}
+const steps=['Shared FFN + SD-VAE (Transfusion-style)','+ modality-specific FFN','+ SigLIP 2 encoder (RAE)','+ MoE instead of dense','+ x-prediction'];
+bars('#c_ppl', [[steps[0],15.93],[steps[1],15.13],[steps[2],15.06],[steps[3],12.49],[steps[4],null]], {max:16.5,min:10,hl:[3]});
+bars('#c_dpg', [[steps[0],0.45],[steps[1],0.47],[steps[2],0.57],[steps[3],0.63],[steps[4],0.65]], {max:0.7,min:0.3,hl:[2]});
+bars('#c_vqa', [['VQA 20B only',34.6],['+ Video 80B',36.1],['+ Image-text 80B',36.9],['+ Text 80B',37.9],['VQA 100B only',35.7,'5x the in-domain data']], {max:39,min:30,digits:1,hl:[4]});
+bars('#c_ate', [['Navigation 50B only',1.974],['+ Image-text 50B',1.801],['+ Text 50B',1.657],['+ Text-action video 50B',1.448],['+ Video 50B',1.410],['Navigation 100B only',1.669,'2x the in-domain data']], {max:2.1,min:0,digits:3,hl:[5]});
+
+/* ---------------- 1. mask explorer ---------------- */
+let seq=[], hybrid=true;                       // seq items: {k:'t'|'p', img:int|null, name}
+function addText(name){ seq.push({k:'t',name:name||'t'}); }
+function addImage(){ const id=(seq.filter(s=>s.k==='p').map(s=>s.img).pop()??-1)+1;
+  seq.push({k:'t',name:'BOI'}); for(let i=0;i<4;i++) seq.push({k:'p',img:id,name:'p'}); seq.push({k:'t',name:'EOI'}); }
+function preset(p){ seq=[];
+  if(p==='t2i'){ ['a','red','bird'].forEach(addText); addImage(); }
+  if(p==='i2t'){ addImage(); ['a','red','bird'].forEach(addText); }
+  if(p==='nav'){ addImage(); addImage(); ['dx','dy'].forEach(addText); addImage(); }
+  drawMask(); }
+function blocks(){ let b=[],cur=0,prevImg=null; seq.forEach(s=>{ if(!(s.k==='p'&&prevImg===s.img)) cur++; b.push(cur); prevImg=s.k==='p'?s.img:null; }); return b; }
+function drawMask(){
+  const T=$("#masktbl"); const b=blocks(); let html='<tr><th></th>'+seq.map(s=>`<th style="color:${s.k==='p'?'var(--vis-c)':'var(--text-c)'}">${s.name}</th>`).join('')+'</tr>';
+  let allowed=0, extra=0;
+  seq.forEach((s,i)=>{ html+=`<tr data-i="${i}"><th style="color:${s.k==='p'?'var(--vis-c)':'var(--text-c)'}">${s.name}</th>`;
+    seq.forEach((_,j)=>{ const causal=j<=i, hy=b[j]<=b[i]; const on=hybrid?hy:causal;
+      if(on) allowed++; if(hy&&!causal) extra++;
+      html+=`<td class="${on?(causal?'a':'bi'):''}"></td>`; });
+    html+='</tr>'; });
+  T.innerHTML=html; $('#mAllowed').textContent=allowed; $('#mExtra').textContent=extra;
+  T.querySelectorAll('tr[data-i]').forEach(tr=>{
+    tr.onmouseenter=()=>{ T.querySelectorAll('tr[data-i]').forEach(o=>o.classList.toggle('dim',o!==tr));
+      const i=+tr.dataset.i, s=seq[i], n=tr.querySelectorAll('td.a,td.bi').length;
+      $('#mhint').innerHTML=`Position ${i+1} (<b>${s.k==='p'?'image patch':'text token "'+s.name+'"'}</b>) attends to <b>${n}</b> of ${seq.length} positions`+
+        (s.k==='p'&&hybrid?', including later patches of its own image.':'.'); };
+    tr.onmouseleave=()=>{ T.querySelectorAll('tr').forEach(o=>o.classList.remove('dim')); $('#mhint').textContent='Rows are the position doing the looking; columns are what it looks at.'; };
+  });
+}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ if(seq.length>22) return; b.dataset.add==='t'?addText():addImage(); drawMask(); });
+document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>preset(b.dataset.pre));
+$('#mreset').onclick=()=>{seq=[];drawMask();};
+$('#mmode').onclick=()=>{hybrid=true;$('#mmode').classList.add('on');$('#mmode2').classList.remove('on');drawMask();};
+$('#mmode2').onclick=()=>{hybrid=false;$('#mmode2').classList.add('on');$('#mmode').classList.remove('on');drawMask();};
+preset('t2i');
+
+/* ---------------- 2. MoE explorer ---------------- */
+const GS=[1,4,16,32,64];
+const GNOTE={1:'G = 1: sixteen large experts, one active. This is the coarsest setting and the worst on both modalities.',
+ 4:'G = 4: vision performance has already saturated here, according to the paper.',
+ 16:'G = 16: language keeps improving up to here. This is the setting the paper adopts.',
+ 32:'G = 32: gains level off beyond this point.',
+ 64:'G = 64: 1,024 tiny experts with 64 active. No further gain over G = 32.'};
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function gauss(r){ return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()); }
+let G=16, routeSeed=1;
+function drawG(){ G=GS[+$('#g').value]; $('#gval').textContent='G = '+G;
+  $('#gexp').textContent=(8192/G).toLocaleString(); $('#gact').textContent=G; $('#gtot').textContent=(16*G).toLocaleString();
+  $('#gnote').textContent=GNOTE[G]; $('#sepval').textContent=(+$('#sep').value).toFixed(1); $('#biasval').textContent=Math.round($('#bias').value*100)+'%';
+  const E=$('#experts'); E.innerHTML=''; for(let i=0;i<16*G;i++) E.appendChild(document.createElement('i')); ['#nT','#nM','#nV'].forEach(s=>$(s).textContent=0); }
+function route(){ const n=16*G,k=G,sep=+$('#sep').value,bias=+$('#bias').value,r=rng(routeSeed++);
+  // each expert leans toward text with probability `bias`; `sep` scales how strongly a token's modality matters
+  const lean=[...Array(n)].map(()=>r()<bias?1:-1), base=[...Array(n)].map(()=>gauss(r)*0.5);
+  const cT=new Float64Array(n), cV=new Float64Array(n);
+  for(const [m,c] of [[1,cT],[-1,cV]]) for(let t=0;t<400;t++){
+    const sc=base.map((b,e)=>[b+sep*m*lean[e]*0.5+gauss(r),e]).sort((a,b)=>b[0]-a[0]);
+    for(let j=0;j<k;j++) c[sc[j][1]]++; }
+  const sT=cT.reduce((a,b)=>a+b), sV=cV.reduce((a,b)=>a+b); let nT=0,nM=0,nV=0;
+  [...$('#experts').children].forEach((el,e)=>{ const rt=cT[e]/sT, rv=cV[e]/sV, S=(rt+rv)?(rt-rv)/(rt+rv):0;
+    const cls=S>0.5?'t':S<-0.5?'v':'m'; el.className=cls; cls==='t'?nT++:cls==='v'?nV++:nM++;
+    el.onmousemove=ev=>showTip(ev,`Expert ${e+1}<br>chosen by ${cT[e]} text and ${cV[e]} vision tokens<br>S = ${S.toFixed(2)}`); el.onmouseleave=hideTip; });
+  $('#nT').textContent=nT; $('#nM').textContent=nM; $('#nV').textContent=nV; }
+$('#g').oninput=()=>{drawG();route();}; $('#sep').oninput=()=>{drawG();route();}; $('#bias').oninput=()=>{drawG();route();};
+$('#route').onclick=route; drawG(); route();
+
+/* ---------------- 3. scaling explorer ---------------- */
+const PAPER={dense:{bl:0.53,bv:0.63},moe:{bl:0.59,bv:0.64}};
+const dexp=b=>b/(1-b);                         // D ~ N^(b/a), a = 1-b
+const gamma=(bl,bv)=>dexp(bv)-dexp(bl);
+function fmt(x){ return x>=1000?Math.round(x).toLocaleString():x>=100?x.toFixed(0):x>=10?x.toFixed(1):x.toFixed(2); }
+function sizeLabel(l){ const n=Math.pow(10,l); return n>=1000?(n/1000).toFixed(n>=1000&&n<1001?0:1).replace('.0','')+'T':(n>=10?Math.round(n):n.toFixed(1))+'B'; }
+function drawS(){ const bl=+$('#bl').value,bv=+$('#bv').value,l=+$('#nsz').value,s=Math.pow(10,l);
+  $('#blv').textContent=bl.toFixed(2)+'  (D ∝ N^'+dexp(bl).toFixed(2)+')'; $('#bvv').textContent=bv.toFixed(2)+'  (D ∝ N^'+dexp(bv).toFixed(2)+')';
+  $('#nszv').textContent=sizeLabel(l)+' ('+fmt(s)+'× bigger)';
+  $('#sL').textContent=fmt(Math.pow(s,dexp(bl))); $('#sV').textContent=fmt(Math.pow(s,dexp(bv))); $('#sR').textContent=fmt(Math.pow(s,gamma(bl,bv)));
+  for(const k of ['dense','moe']) $(k==='dense'?'#pDense':'#pMoe').classList.toggle('on',Math.abs(PAPER[k].bl-bl)<1e-9&&Math.abs(PAPER[k].bv-bv)<1e-9);
+  // chart: ratio growth vs model size, log-log
+  const W=900,H=300,L=60,R=150,T=16,B=40, x=v=>L+v/3*(W-L-R), ymax=2, y=v=>H-B-Math.max(Math.min(v,ymax),-0.3)/ymax*(H-B-T);
+  let g='';
+  for(const [v,lab] of [[0,'1×'],[1,'10×'],[2,'100×']]) g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${lab}</text>`;
+  for(const [v,lab] of [[0,'1B'],[1,'10B'],[2,'100B'],[3,'1T']]) g+=`<text x="${x(v)}" y="${H-B+18}" text-anchor="middle">${lab}</text>`;
+  g+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">model size (parameters)</text><text x="${L}" y="${T-4}">growth in vision : language data ratio</text>`;
+  const line=(gm,col,w,lab)=>{ const xe=Math.min(3,gm>0?ymax/gm:3); return `<line x1="${x(0)}" y1="${y(0)}" x2="${x(xe)}" y2="${y(gm*xe)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`+
+     (lab?`<text x="${x(xe)+8}" y="${y(gm*xe)+4}" style="fill:var(--ink)">${lab}</text>`:''); };
+  const gd=gamma(.53,.63), gmo=gamma(.59,.64), gu=gamma(bl,bv);
+  g+=line(gd,'var(--vis-c)',2,'Dense, N^'+gd.toFixed(2))+line(gmo,'var(--text-c)',2,'MoE, N^'+gmo.toFixed(2))+`<g stroke-dasharray="2 6">${line(gu,'var(--ink)',3,'')}</g>`;
+  g+=`<line x1="${x(l)}" x2="${x(l)}" y1="${T}" y2="${H-B}" stroke="var(--ink2)" stroke-dasharray="3 4"/><circle cx="${x(l)}" cy="${y(gu*l)}" r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`;
+  $('#schart').innerHTML=g; }
+function setP(k){ $('#bl').value=PAPER[k].bl; $('#bv').value=PAPER[k].bv; drawS(); }
+$('#pDense').onclick=()=>setP('dense'); $('#pMoe').onclick=()=>setP('moe');
+['#bl','#bv','#nsz'].forEach(s=>$(s).oninput=drawS); setP('dense');
+
+/* ---------------- 4. question ---------------- */
+let tm=null;
+$('#startT').onclick=()=>{ let s=30; clearInterval(tm); $('#timer').textContent='0:30';
+  tm=setInterval(()=>{ s--; $('#timer').textContent='0:'+String(s).padStart(2,'0'); if(s<=0){clearInterval(tm);} },1000); };
+$('#reveal').onclick=()=>{ $('#answer').style.display='block'; };
+</script>
+</body>
+</html>
