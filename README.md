@@ -5,7 +5,7 @@ A standalone guide to **Tong, Fan, Nguyen et al., "Beyond Language Modeling: An 
 | | |
 |---|---|
 | **Presentation video** | [Watch on Google Drive](https://drive.google.com/file/d/1pjR17tcvsrWYDC8j4fscDCiLk04Lwo7j/view?usp=sharing) |
-| **Interactive page** | `https://<atas24>.github.io/<repo-name>/` (source: [`docs/index.html`](docs/index.html), also opens straight from disk) |
+| **Interactive page** | [Open the interactive page](https://atas24.github.io/GenAI-Project-beyond-language-modeling/) (source: [`docs/index.html`](docs/index.html), also opens straight from disk) |
 | **Paper** | [arXiv:2603.03276](https://arxiv.org/abs/2603.03276) · [PMLR v306](https://proceedings.mlr.press/v306/tong26c.html) |
 | **Code** | [`src/`](src/) — runs on a laptop CPU in a few minutes |
 
@@ -378,5 +378,4 @@ Tong, S.\*, Fan, D.\*, Nguyen, J.\*, Brown, E., Zhou, G., Qian, S., Zheng, B., V
 
 | Member | Contribution |
 |---|---|
-| `TODO: name` | `TODO: e.g. paper analysis, README sections 1–3, presentation parts 1–2` |
-| `TODO: name` | `TODO: e.g. code, toy experiment, interactive page, presentation parts 3–4` |
+| Arthur Sipor | Paper selection, presentation, repository |
